@@ -43,7 +43,134 @@
 <script>
 const frame = document.getElementById('billFrame');
 const outer = document.getElementById('billOuter');
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Your MEPCO Electricity Bill</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; }
+    .topbar { background: #064e3b; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 100; }
+    .topbar h1 { margin: 0; font-size: 16px; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { background: #fff; color: #064e3b; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn-primary { background: #10b981; color: #fff; }
+    .status { text-align: center; padding: 60px 20px; font-size: 16px; font-weight: 600; color: #064e3b; }
+    .bill-outer { max-width: 880px; margin: 14px auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); padding: 10px; overflow: hidden; }
+    #billFrame { width: 840px; border: none; display: block; transform-origin: top left; }
+    @media print {
+      .topbar { display: none !important; }
+      body { background: #fff; }
+      .bill-outer { box-shadow: none; margin: 0; padding: 0; max-width: 100%; height: auto !important; }
+      #billFrame { width: 100% !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1 id="refHeader">MEPCO Electricity Bill</h1>
+  <div class="btn-group">
+    <button class="btn" onclick="window.location.href='/index.html'">← Check Another</button>
+    <button class="btn btn-primary" onclick="printCleanBill()">Download / Print PDF</button>
+  </div>
+</div>
+
+<div id="statusBox" class="status">Fetching your MEPCO Bill, please wait...</div>
+
+<div class="bill-outer" id="billOuter" style="display:none;">
+  <iframe id="billFrame" title="MEPCO Bill"></iframe>
+</div>
+
+<script>
+const frame = document.getElementById('billFrame');
+const outer = document.getElementById('billOuter');
 const API_URL = 'https://mepco-bill-online' + '.vercel.app/api/check-bill';
+
+function fitBillToScreen() {
+  if (outer.style.display === 'none') return;
+  const availableWidth = outer.clientWidth - 20;
+  const billWidth = 840;
+  if (availableWidth < billWidth) {
+    const scale = availableWidth / billWidth;
+    frame.style.width = billWidth + 'px';
+    frame.style.transform = `scale(${scale})`;
+    const doc = frame.contentDocument || frame.contentWindow.document;
+    const contentH = (doc && doc.body) ? doc.body.scrollHeight : 1200;
+    frame.style.height = contentH + 'px';
+    outer.style.height = Math.ceil(contentH * scale + 24) + 'px';
+  } else {
+    frame.style.width = '100%';
+    frame.style.transform = 'none';
+    const doc = frame.contentDocument || frame.contentWindow.document;
+    const contentH = (doc && doc.body) ? doc.body.scrollHeight : 1200;
+    frame.style.height = contentH + 'px';
+    outer.style.height = 'auto';
+  }
+}
+
+function printCleanBill() {
+  const prevTransform = frame.style.transform;
+  const prevWidth = frame.style.width;
+  frame.style.transform = 'none';
+  frame.style.width = '840px';
+  setTimeout(() => {
+    window.print();
+    frame.style.transform = prevTransform;
+    frame.style.width = prevWidth;
+    fitBillToScreen();
+  }, 200);
+}
+
+window.addEventListener('resize', fitBillToScreen);
+
+async function fetchBill() {
+  const raw = sessionStorage.getItem('billRequest');
+  if (!raw) {
+    window.location.href = '/index.html';
+    return;
+  }
+  const reqData = JSON.parse(raw);
+  document.getElementById('refHeader').textContent = 'Ref: ' + (reqData.number || '') + (reqData.type || '');
+
+  try {
+    let res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: raw
+    });
+    let data = await res.json();
+
+    if (!data.success) {
+      sessionStorage.setItem('billError', data.message || 'Invalid Captcha or Reference Number.');
+      window.location.href = '/index.html';
+      return;
+    }
+
+    document.getElementById('statusBox').style.display = 'none';
+    outer.style.display = 'block';
+
+    const cleanHtml = data.billHtml.replace('</head>', '<style>img[src=""],img:not([src]){display:none!important;}body{margin:0;padding:8px;background:#fff;}</style></head>');
+    frame.srcdoc = cleanHtml;
+    frame.onload = () => {
+      fitBillToScreen();
+      setTimeout(fitBillToScreen, 400);
+    };
+  } catch (err) {
+    sessionStorage.setItem('billError', 'Connection error. Please try again.');
+    window.location.href = '/index.html';
+  }
+}
+
+fetchBill();
+</script>
+
+</body>
+</html>
+
 
 function fitBillToScreen() {
   if (outer.style.display === 'none') return;
