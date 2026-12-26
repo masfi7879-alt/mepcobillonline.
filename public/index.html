@@ -1380,6 +1380,23 @@ calculateBill();
   setTimeout(fixMobileLayout, 300);
 })();
 </script>
- 
+ <style>
+  @media (max-width: 768px) {
+    label, label *, .remember-row, [class*="remember"], [class*="check"] {
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: anywhere !important;
+      max-width: 100% !important;
+    }
+    input[type="checkbox"] {
+      width: 18px !important;
+      height: 18px !important;
+      min-width: 18px !important;
+      flex-shrink: 0 !important;
+      display: inline-block !important;
+    }
+  }
+</style>
+
 </body>
 </html>
