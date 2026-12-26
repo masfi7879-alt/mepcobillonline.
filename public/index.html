@@ -1397,6 +1397,42 @@ calculateBill();
     }
   }
 </style>
+<script>
+(function() {
+  function fitBillOnMobile() {
+    var frame = document.getElementById('billFrame');
+    if (!frame) return;
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    if (vw < 820) {
+      var scale = (vw - 24) / 820;
+      frame.style.width = '820px';
+      frame.style.minWidth = '820px';
+      frame.style.transformOrigin = 'top left';
+      frame.style.transform = 'scale(' + scale + ')';
+      if (frame.parentElement) {
+        frame.parentElement.style.overflowX = 'auto';
+        frame.parentElement.style.height = (frame.offsetHeight * scale + 30) + 'px';
+      }
+    } else {
+      frame.style.transform = 'none';
+      frame.style.width = '100%';
+    }
+  }
+  window.addEventListener('load', fitBillOnMobile);
+  window.addEventListener('resize', fitBillOnMobile);
+  setInterval(fitBillOnMobile, 800);
+
+  var dlBtn = document.getElementById('downloadBtn');
+  if (dlBtn) {
+    dlBtn.onclick = function() {
+      var frame = document.getElementById('billFrame');
+      if (frame) frame.style.transform = 'none';
+      window.print();
+      setTimeout(fitBillOnMobile, 500);
+    };
+  }
+})();
+</script>
 
 </body>
 </html>
