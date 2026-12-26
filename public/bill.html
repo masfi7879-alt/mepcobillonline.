@@ -51,7 +51,7 @@ function fitBillToScreen() {
   if (availableWidth < billWidth) {
     const scale = availableWidth / billWidth;
     frame.style.width = billWidth + 'px';
-    frame.style.transform = `scale(${scale})`;
+    frame.style.transform = 'scale(' + scale + ')';
     const doc = frame.contentDocument || frame.contentWindow.document;
     const contentH = (doc && doc.body) ? doc.body.scrollHeight : 1200;
     frame.style.height = contentH + 'px';
@@ -71,7 +71,7 @@ function printCleanBill() {
   const prevWidth = frame.style.width;
   frame.style.transform = 'none';
   frame.style.width = '840px';
-  setTimeout(() => {
+  setTimeout(function() {
     window.print();
     frame.style.transform = prevTransform;
     frame.style.width = prevWidth;
@@ -90,33 +90,41 @@ async function fetchBill() {
   const reqData = JSON.parse(raw);
   document.getElementById('refHeader').textContent = 'Ref: ' + (reqData.number || '') + (reqData.type || '');
 
-  try {
-    let res = await fetch('/api/check-bill', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: raw
-    });
-    let data = await res.json();
+  const vercelApi = ['https://', 'mepco-bill-online', '.vercel.app/api/check-bill'].join('');
+  const endpoints = ['/api/check-bill', vercelApi];
 
-    if (!data.success) {
-      sessionStorage.setItem('billError', data.message || 'Invalid Captcha or Reference Number.');
-      window.location.href = '/index.html';
-      return;
-    }
-
-    document.getElementById('statusBox').style.display = 'none';
-    outer.style.display = 'block';
-
-    const cleanHtml = data.billHtml.replace('</head>', '<style>img[src=""],img:not([src]){display:none!important;}body{margin:0;padding:8px;background:#fff;}</style></head>');
-    frame.srcdoc = cleanHtml;
-    frame.onload = () => {
-      fitBillToScreen();
-      setTimeout(fitBillToScreen, 400);
-    };
-  } catch (err) {
-    sessionStorage.setItem('billError', 'Connection error. Please try again.');
-    window.location.href = '/index.html';
+  let data = null;
+  for (let i = 0; i < endpoints.length; i++) {
+    try {
+      const res = await fetch(endpoints[i], {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: raw
+      });
+      const json = await res.json();
+      if (json && json.success) {
+        data = json;
+        break;
+      }
+      data = json;
+    } catch (e) {}
   }
+
+  if (!data || !data.success) {
+    sessionStorage.setItem('billError', (data && data.message) ? data.message : 'Invalid Captcha or Reference Number.');
+    window.location.href = '/index.html';
+    return;
+  }
+
+  document.getElementById('statusBox').style.display = 'none';
+  outer.style.display = 'block';
+
+  const cleanHtml = data.billHtml.replace('</head>', '<style>img[src=""],img:not([src]){display:none!important;}body{margin:0;padding:8px;background:#fff;}</style></head>');
+  frame.srcdoc = cleanHtml;
+  frame.onload = function() {
+    fitBillToScreen();
+    setTimeout(fitBillToScreen, 400);
+  };
 }
 
 fetchBill();
