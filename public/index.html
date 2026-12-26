@@ -1433,6 +1433,53 @@ calculateBill();
   }
 })();
 </script>
+<script>
+(function() {
+  function scaleBillForMobile() {
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    var target = document.querySelector('iframe') || document.querySelector('#billContainer, #billFrame, .bill-box, main > div');
+    if (!target) return;
+
+    if (vw < 820) {
+      var billWidth = 820;
+      var scale = (vw - 24) / billWidth;
+      target.style.setProperty('width', billWidth + 'px', 'important');
+      target.style.setProperty('min-width', billWidth + 'px', 'important');
+      target.style.setProperty('max-width', 'none', 'important');
+      target.style.setProperty('transform-origin', 'top left', 'important');
+      target.style.setProperty('transform', 'scale(' + scale + ')', 'important');
+
+      var parent = target.parentElement;
+      if (parent) {
+        parent.style.setProperty('overflow', 'hidden', 'important');
+        parent.style.setProperty('width', (vw - 20) + 'px', 'important');
+        var h = target.offsetHeight || 1150;
+        parent.style.setProperty('height', Math.ceil(h * scale + 20) + 'px', 'important');
+      }
+    } else {
+      target.style.transform = 'none';
+      target.style.width = '100%';
+    }
+  }
+
+  window.addEventListener('load', scaleBillForMobile);
+  window.addEventListener('resize', scaleBillForMobile);
+  setInterval(scaleBillForMobile, 700);
+
+  document.querySelectorAll('button, a').forEach(function(btn) {
+    var txt = (btn.innerText || '').toLowerCase();
+    if (txt.includes('download') || txt.includes('print')) {
+      btn.onclick = function(e) {
+        e.preventDefault();
+        var target = document.querySelector('iframe') || document.querySelector('#billContainer, #billFrame, .bill-box, main > div');
+        if (target) target.style.transform = 'none';
+        window.print();
+        setTimeout(scaleBillForMobile, 600);
+      };
+    }
+  });
+})();
+</script>
 
 </body>
 </html>
