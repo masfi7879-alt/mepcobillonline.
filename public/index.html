@@ -1353,6 +1353,33 @@ calculateBill();
     table { display: block !important; width: 100% !important; overflow-x: auto !important; }
   }
 </style>
+<script>
+(function() {
+  function fixMobileLayout() {
+    if (window.innerWidth > 768) return;
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    document.documentElement.style.cssText += ';max-width:100vw!important;overflow-x:hidden!important;';
+    document.body.style.cssText += ';width:100%!important;max-width:100vw!important;overflow-x:hidden!important;margin:0!important;padding:0 10px!important;';
+    document.querySelectorAll('div, section, main, header, footer, nav, form, article').forEach(function(el) {
+      if (el.offsetWidth > vw) {
+        el.style.setProperty('width', '100%', 'important');
+        el.style.setProperty('max-width', '100%', 'important');
+        el.style.setProperty('min-width', '0', 'important');
+        el.style.setProperty('margin-left', '0', 'important');
+        el.style.setProperty('margin-right', '0', 'important');
+        el.style.setProperty('box-sizing', 'border-box', 'important');
+      }
+      var cs = window.getComputedStyle(el);
+      if (cs.display === 'grid' && cs.gridTemplateColumns.split(' ').length > 1) {
+        el.style.setProperty('grid-template-columns', '1fr', 'important');
+      }
+    });
+  }
+  window.addEventListener('load', fixMobileLayout);
+  window.addEventListener('resize', fixMobileLayout);
+  setTimeout(fixMobileLayout, 300);
+})();
+</script>
  
 </body>
 </html>
