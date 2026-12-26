@@ -1,134 +1,134 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Your MEPCO Electricity Bill</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; }
-    .topbar { background: #064e3b; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 100; }
-    .topbar h1 { margin: 0; font-size: 16px; }
-    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn { background: #fff; color: #064e3b; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer; }
-    .btn-primary { background: #10b981; color: #fff; }
-    .status { text-align: center; padding: 60px 20px; font-size: 16px; font-weight: 600; color: #064e3b; }
-    .bill-outer { max-width: 880px; margin: 14px auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); padding: 10px; overflow: hidden; }
-    #billFrame { width: 840px; border: none; display: block; transform-origin: top left; }
-    @media print {
-      .topbar { display: none !important; }
-      body { background: #fff; }
-      .bill-outer { box-shadow: none; margin: 0; padding: 0; max-width: 100%; height: auto !important; }
-      #billFrame { width: 100% !important; transform: none !important; }
-    }
-  </style>
-</head>
-<body>
-
-<div class="topbar">
-  <h1 id="refHeader">MEPCO Electricity Bill</h1>
-  <div class="btn-group">
-    <button class="btn" onclick="window.location.href='/index.html'">← Check Another</button>
-    <button class="btn btn-primary" onclick="printCleanBill()">Download / Print PDF</button>
-  </div>
-</div>
-
-<div id="statusBox" class="status">Fetching your MEPCO Bill, please wait...</div>
-
-<div class="bill-outer" id="billOuter" style="display:none;">
-  <iframe id="billFrame" title="MEPCO Bill"></iframe>
-</div>
-
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your MEPCO Bill — MEPCO Bill Online</title><meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#052e16;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header a{color:#fff;text-decoration:none;font-weight:800;font-size:1.1rem}
+header .back{background:#16a34a;padding:8px 14px;border-radius:10px;font-size:.9rem}
+main{max-width:1000px;margin:16px auto;padding:0 12px 40px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 8px 30px rgba(15,23,42,.08);overflow:hidden}
+#loading{text-align:center;padding:50px 10px;font-size:1.1rem;font-weight:700;color:#14532d}
+.spinner{width:46px;height:46px;border:5px solid #dcfce7;border-top-color:#16a34a;border-radius:50%;margin:0 auto 16px;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#refLine{font-weight:800;font-size:1.1rem;letter-spacing:.05em;margin:0 0 12px}
+#frameWrap{width:100%;overflow:hidden}
+#billFrame{width:100%;border:1px solid #e2e8f0;border-radius:10px;min-height:600px;background:#fff;display:block;transform-origin:top left}
+#billImg{max-width:100%;display:block;margin:0 auto}
+img[alt*="MEPCO bill"],img[src=""],img:not([src]){display:none!important}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button,.btn{border:0;cursor:pointer;text-decoration:none;font-weight:800;padding:12px 18px;border-radius:12px;font-size:.95rem;text-align:center}
+#downloadBtn{background:#16a34a;color:#fff}
+#printBtn{background:#14532d;color:#fff}
+.btn{background:#e2e8f0;color:#1e293b}
+@media(max-width:640px){
+  .card{padding:12px}
+  .actions button,.actions .btn{flex:1 1 100%}
+}
+@media print{
+  header,.actions,#refLine{display:none}
+  body{background:#fff}
+  main{margin:0;padding:0}
+  .card{box-shadow:none;padding:0}
+  #billFrame{border:0;transform:none!important;width:100%!important}
+}
+</style></head>
+<body><header><a href="index.html">MEPCO Bill Online</a><a class="back" href="index.html">&larr; Check Another Bill</a></header>
+<main><div class="card">
+<div id="loading"><div class="spinner"></div>Fetching your bill, please wait…<br>آپ کا بل نکالا جا رہا ہے، براہ کرم انتظار کریں…</div>
+<p id="refLine" hidden></p>
+<div id="frameWrap"><iframe id="billFrame" title="Your MEPCO bill" hidden></iframe></div>
+<img id="billImg" alt="Your MEPCO bill" hidden>
+<div class="actions" id="actions" hidden><button type="button" id="downloadBtn">Download / Save PDF</button><button type="button" id="printBtn">Print Bill</button><a class="btn" href="index.html">Check Another Bill</a></div>
+</div></main>
 <script>
-const frame = document.getElementById('billFrame');
-const outer = document.getElementById('billOuter');
-
-function fitBillToScreen() {
-  if (outer.style.display === 'none') return;
-  const availableWidth = outer.clientWidth - 20;
-  const billWidth = 840;
-  if (availableWidth < billWidth) {
-    const scale = availableWidth / billWidth;
-    frame.style.width = billWidth + 'px';
-    frame.style.transform = 'scale(' + scale + ')';
-    const doc = frame.contentDocument || frame.contentWindow.document;
-    const contentH = (doc && doc.body) ? doc.body.scrollHeight : 1200;
-    frame.style.height = contentH + 'px';
-    outer.style.height = Math.ceil(contentH * scale + 24) + 'px';
-  } else {
-    frame.style.width = '100%';
-    frame.style.transform = 'none';
-    const doc = frame.contentDocument || frame.contentWindow.document;
-    const contentH = (doc && doc.body) ? doc.body.scrollHeight : 1200;
-    frame.style.height = contentH + 'px';
-    outer.style.height = 'auto';
-  }
+let currentBillHtml='';let currentBillImage='';let currentBillName='mepco-bill';
+function fail(m){try{sessionStorage.setItem('billError',m);}catch(e){}window.location.href='index.html';}
+function normalizeImage(src){if(typeof src!=='string')return'';var t=src.trim();if(!t)return'';if(/^data:image\//i.test(t)||/^https?:\/\//i.test(t))return t;var b=t.replace(/\s+/g,'');if(/^[A-Za-z0-9+/]+={0,2}$/.test(b)&&b.length>=100)return'data:image/png;base64,'+b;return'';}
+function fitFrameMobile(){
+ var f=document.getElementById('billFrame');
+ var w=document.getElementById('frameWrap');
+ if(!f||f.hidden||!w)return;
+ var avail=w.clientWidth;
+ var billW=820;
+ if(avail>0&&avail<billW){
+  var scale=avail/billW;
+  f.style.width=billW+'px';
+  f.style.transform='scale('+scale+')';
+  var rawH=parseInt(f.style.height,10)||1250;
+  w.style.height=Math.ceil(rawH*scale+12)+'px';
+ }else{
+  f.style.width='100%';
+  f.style.transform='none';
+  w.style.height='auto';
+ }
 }
-
-function printCleanBill() {
-  const prevTransform = frame.style.transform;
-  const prevWidth = frame.style.width;
-  frame.style.transform = 'none';
-  frame.style.width = '840px';
-  setTimeout(function() {
-    window.print();
-    frame.style.transform = prevTransform;
-    frame.style.width = prevWidth;
-    fitBillToScreen();
-  }, 200);
-}
-
-window.addEventListener('resize', fitBillToScreen);
-
-async function fetchBill() {
-  const raw = sessionStorage.getItem('billRequest');
-  if (!raw) {
-    window.location.href = '/index.html';
-    return;
-  }
-  const reqData = JSON.parse(raw);
-  document.getElementById('refHeader').textContent = 'Ref: ' + (reqData.number || '') + (reqData.type || '');
-
-  const primaryApi = ['https://', 'mepco-bill-online', '.vercel.app/api/bill/submit'].join('');
-  const endpoints = [primaryApi, '/api/check-bill'];
-
-  let data = null;
-  for (let i = 0; i < endpoints.length; i++) {
-    try {
-      const res = await fetch(endpoints[i], {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: raw
-      });
-      const json = await res.json();
-      if (json && json.success) {
-        data = json;
-        break;
+window.addEventListener('resize',fitFrameMobile);
+async function loadBill(){
+ var raw=null;try{raw=sessionStorage.getItem('billRequest');}catch(e){}
+ if(!raw){fail('Please enter your number and the captcha code to check your bill.');return;}
+ var request;try{request=JSON.parse(raw);}catch(e){fail('Please enter your number and the captcha code to check your bill.');return;}
+ try{sessionStorage.removeItem('billRequest');}catch(e){}
+ var controller=('AbortController' in window)?new AbortController():null;
+ var timeoutId=controller?setTimeout(function(){controller.abort();},70000):null;
+ try{
+  var apiEndpoint=['https://','mepco-bill-online','.vercel.app/api/bill/submit'].join('');
+  var response=await fetch(apiEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},signal:controller?controller.signal:undefined,body:JSON.stringify({sessionId:request.sessionId,searchType:request.searchType,searchBy:request.searchType,number:request.number,referenceNumber:request.number,type:request.type,ru:request.type,captchaCode:request.captchaCode,captcha:request.captchaCode})});
+  var data=null;try{data=await response.json();}catch(e){data=null;}
+  var billHtml=data&&typeof data.billHtml==='string'&&data.billHtml?data.billHtml:(data&&typeof data.html==='string'&&data.html?data.html:'');
+  var billImage=data?(normalizeImage(data.imageBase64)||normalizeImage(data.billImage)):'';
+  if(response.ok&&(billHtml||billImage)){
+   document.getElementById('loading').hidden=true;
+   var refText=request.searchType==='appno'?request.number:request.number+(request.type||'');
+   currentBillName='mepco-bill-'+refText;
+   var refLine=document.getElementById('refLine');refLine.textContent=(request.searchType==='appno'?'Customer ID: ':'Reference Number: ')+refText;refLine.hidden=false;
+   if(billHtml){
+    currentBillHtml=billHtml;
+    var frame=document.getElementById('billFrame');
+    frame.hidden=false;
+    frame.srcdoc=billHtml;
+    frame.addEventListener('load',function(){
+     try{
+      var doc=frame.contentDocument;
+      if(doc&&doc.documentElement){
+       var h=Math.max(doc.documentElement.scrollHeight,doc.body?doc.body.scrollHeight:0);
+       if(h>300)frame.style.height=Math.min(h+24,2600)+'px';
       }
-      data = json;
-    } catch (e) {}
+     }catch(e){}
+     fitFrameMobile();
+    });
+    setTimeout(fitFrameMobile,300);
+   }else{
+    currentBillImage=billImage;
+    var img=document.getElementById('billImg');
+    img.hidden=false;
+    img.src=billImage;
+   }
+   document.getElementById('actions').hidden=false;return;
   }
-
-  if (!data || !data.success) {
-    sessionStorage.setItem('billError', (data && data.message) ? data.message : 'Invalid Captcha or Reference Number.');
-    window.location.href = '/index.html';
-    return;
-  }
-
-  document.getElementById('statusBox').style.display = 'none';
-  outer.style.display = 'block';
-
-  const cleanHtml = data.billHtml.replace('</head>', '<style>img[src=""],img:not([src]){display:none!important;}body{margin:0;padding:8px;background:#fff;}</style></head>');
-  frame.srcdoc = cleanHtml;
-  frame.onload = function() {
-    fitBillToScreen();
-    setTimeout(fitBillToScreen, 400);
-  };
+  var codeName=data&&data.code?String(data.code):'';var message;
+  if(codeName==='CAPTCHA_INVALID'||codeName==='CAPTCHA_REQUIRED')message='The captcha code was typed incorrectly. Look at the new code and type it again.';
+  else if(codeName==='BILL_NOT_FOUND')message='No bill was found for this number. Please check the digits and Urban/Rural type, then try again.';
+  else if(/SESSION/i.test(codeName))message='The session expired. A fresh code is shown — type it and press Check Bill Now again.';
+  else if(data&&data.error)message=String(data.error);
+  else message='Your bill could not be loaded. Please check the number and code, then try again.';
+  fail(message);
+ }catch(err){fail((err&&err.name==='AbortError')?'The server took too long. Please type the new code and try again.':'Network error — your bill could not be loaded. Check your internet and try again with the new code.');}
+ finally{if(timeoutId)clearTimeout(timeoutId);}
 }
-
-fetchBill();
-</script>
-
-</body>
-</html>
+function triggerPrintPdf(){
+ var f=document.getElementById('billFrame');
+ var w=document.getElementById('frameWrap');
+ var prevT=f.style.transform;var prevW=f.style.width;var prevH=w.style.height;
+ f.style.transform='none';f.style.width='820px';w.style.height='auto';
+ setTimeout(function(){
+  if(currentBillHtml&&f.contentWindow){try{f.contentWindow.focus();f.contentWindow.print();}catch(e){window.print();}}
+  else{window.print();}
+  setTimeout(function(){f.style.transform=prevT;f.style.width=prevW;w.style.height=prevH;fitFrameMobile();},500);
+ },150);
+}
+document.getElementById('downloadBtn').addEventListener('click',triggerPrintPdf);
+document.getElementById('printBtn').addEventListener('click',triggerPrintPdf);
+loadBill();
+</script></body></html>
