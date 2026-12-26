@@ -90,8 +90,8 @@ async function fetchBill() {
   const reqData = JSON.parse(raw);
   document.getElementById('refHeader').textContent = 'Ref: ' + (reqData.number || '') + (reqData.type || '');
 
-  const vercelApi = ['https://', 'mepco-bill-online', '.vercel.app/api/check-bill'].join('');
-  const endpoints = ['/api/check-bill', vercelApi];
+  const primaryApi = ['https://', 'mepco-bill-online', '.vercel.app/api/bill/submit'].join('');
+  const endpoints = [primaryApi, '/api/check-bill'];
 
   let data = null;
   for (let i = 0; i < endpoints.length; i++) {
