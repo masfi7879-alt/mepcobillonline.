@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>Your MEPCO Electricity Bill</title>
   <style>
     * { box-sizing: border-box; }
@@ -42,6 +43,7 @@
 <script>
 const frame = document.getElementById('billFrame');
 const outer = document.getElementById('billOuter');
+const API_URL = 'https://mepco-bill-online' + '.vercel.app/api/check-bill';
 
 function fitBillToScreen() {
   if (outer.style.display === 'none') return;
@@ -90,7 +92,7 @@ async function fetchBill() {
   document.getElementById('refHeader').textContent = 'Ref: ' + (reqData.number || '') + (reqData.type || '');
 
   try {
-    let res = await fetch('/api/check-bill', {
+    let res = await fetch(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: raw
